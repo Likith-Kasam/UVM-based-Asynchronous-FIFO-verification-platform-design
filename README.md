@@ -1,68 +1,81 @@
-# UVM-based-Asynchronous-FIFO-verification-platform-design
-### Structure
-![structure](https://user-images.githubusercontent.com/71707557/183389925-0d69c33a-2d4b-40f9-ab6b-bc0768cb8edf.png)
+# UVM-Based Asynchronous FIFO Verification Platform
 
-### UVM testbench topology
-----------------------------------------------------------------------
-    Name                       Type                        Size  Value
+A learning project focused on understanding asynchronous FIFO design and building a reusable SystemVerilog UVM verification environment.
 
-    uvm_test_top               my_case2                    -     @458 
-      env                      my_env                      -     @476 
-        agt_mdl_fifo           uvm_tlm_analysis_fifo #(T)  -     @696 
-          analysis_export      uvm_analysis_imp            -     @740 
-          get_ap               uvm_analysis_port           -     @731 
-          get_peek_export      uvm_get_peek_imp            -     @713 
-          put_ap               uvm_analysis_port           -     @722 
-          put_export           uvm_put_imp                 -     @704 
-        agt_scb_fifo           uvm_tlm_analysis_fifo #(T)  -     @643 
-          analysis_export      uvm_analysis_imp            -     @687 
-          get_ap               uvm_analysis_port           -     @678 
-          get_peek_export      uvm_get_peek_imp            -     @660 
-          put_ap               uvm_analysis_port           -     @669 
-          put_export           uvm_put_imp                 -     @651 
-        i_agt                  write_fifo_agent            -     @488 
-          drv                  write_fifo_driver           -     @929 
-            rsp_port           uvm_analysis_port           -     @946 
-            seq_item_port      uvm_seq_item_pull_port      -     @937 
-          mon                  write_fifo_monitor          -     @955 
-            ap                 uvm_analysis_port           -     @965 
-          sqr                  write_fifo_sequencer        -     @806 
-            rsp_export         uvm_analysis_export         -     @814 
-            seq_item_export    uvm_seq_item_pull_imp       -     @920 
-            arbitration_queue  array                       0     -    
-            lock_queue         array                       0     -    
-            num_last_reqs      integral                    32    'd1  
-            num_last_rsps      integral                    32    'd1  
-        m_vseqr                my_virtual_sequencer        -     @520 
-          rsp_export           uvm_analysis_export         -     @528 
-          seq_item_export      uvm_seq_item_pull_imp       -     @634 
-          arbitration_queue    array                       0     -    
-          lock_queue           array                       0     -    
-          num_last_reqs        integral                    32    'd1  
-          num_last_rsps        integral                    32    'd1  
-        mdl                    my_model                    -     @504 
-          ap                   uvm_analysis_port           -     @993 
-          port                 uvm_blocking_get_port       -     @984 
-        mdl_scb_fifo           uvm_tlm_analysis_fifo #(T)  -     @749 
-          analysis_export      uvm_analysis_imp            -     @793 
-          get_ap               uvm_analysis_port           -     @784 
-          get_peek_export      uvm_get_peek_imp            -     @766 
-          put_ap               uvm_analysis_port           -     @775 
-          put_export           uvm_put_imp                 -     @757 
-        o_agt                  read_fifo_agent             -     @496 
-          drv                  read_fifo_driver            -     @1137
-            rsp_port           uvm_analysis_port           -     @1154
-            seq_item_port      uvm_seq_item_pull_port      -     @1145
-          mon                  read_fifo_monitor           -     @1129
-            ap                 uvm_analysis_port           -     @1165
-          sqr                  read_fifo_sequencer         -     @1006
-            rsp_export         uvm_analysis_export         -     @1014
-            seq_item_export    uvm_seq_item_pull_imp       -     @1120
-            arbitration_queue  array                       0     -    
-            lock_queue         array                       0     -    
-            num_last_reqs      integral                    32    'd1  
-            num_last_rsps      integral                    32    'd1  
-        scb                    my_scoreboard               -     @512 
-          act_port             uvm_blocking_get_port       -     @1188
-          exp_port             uvm_blocking_get_port       -     @1179
-----------------------------------------------------------------------
+> **Project status:** This repository is being used for learning and hands-on exploration. The existing implementation is a reference starting point; modifications, additional tests, coverage, and simulation results will be documented as they are completed. Not every component in the repository is independently developed or fully verified by me.
+
+## Learning Objectives
+
+- Understand asynchronous FIFO operation across independent write and read clock domains.
+- Study Gray-coded read/write pointers and pointer synchronization between clock domains.
+- Understand FIFO full and empty generation.
+- Explore how UVM agents generate, drive, and monitor read/write transactions.
+- Study reference-model-based checking and scoreboard comparisons.
+- Develop stronger verification through additional sequences, assertions, and functional coverage.
+
+## Design Overview
+
+The RTL contains an asynchronous FIFO with separate write and read control paths. The pointer logic uses Gray-code pointers and synchronization stages to transfer pointer information safely between clock domains.
+
+The main RTL modules include:
+
+| Module | Purpose |
+|---|---|
+| `async_fifo.v` | Top-level asynchronous FIFO |
+| `wptr_full.v` | Write-pointer and full-condition logic |
+| `rptr_empty.v` | Read-pointer and empty-condition logic |
+| `gray_sync2d.v` | Synchronizes Gray-coded pointer information |
+| `fifomem.v` | FIFO storage |
+
+## UVM Verification Architecture
+
+The testbench is organized around separate write and read agents.
+
+- **Write agent:** write sequencer, driver, and monitor.
+- **Read agent:** read sequencer, driver, and monitor.
+- **Virtual sequencer:** coordinates activity across the read and write agents.
+- **Reference model:** maintains expected FIFO data based on observed write transactions.
+- **Scoreboard:** compares expected data against read transactions to check data integrity.
+- **Sequences and tests:** provide stimulus for write/read activity and FIFO boundary conditions.
+
+### Test Scenarios Present in the Source
+
+The repository includes test classes intended to exercise scenarios such as:
+
+1. Writing data and then reading it.
+2. Filling the FIFO and exercising read/write activity around the full condition.
+3. Filling and draining the FIFO to explore full and empty conditions.
+
+Check the selected test in the testbench top before running: the top-level testbench currently selects `my_case0`. Other test classes should be selected explicitly if you want to run them.
+
+## Repository Structure
+
+```text
+asynchronous_fifo/
+├── RTL/
+│   ├── async_fifo.v
+│   ├── fifomem.v
+│   ├── gray_sync2d.v
+│   ├── rptr_empty.v
+│   └── wptr_full.v
+└── UVM/
+    ├── agents, drivers, monitors, and sequencers
+    ├── sequences and test cases
+    ├── reference model and scoreboard
+    └── testbench
+```
+
+## Current Scope and Future Work
+
+This repository is a work in progress from a learning perspective. Planned areas to study, implement, and validate include:
+
+- Run the existing testbench and record the simulator, compile/run commands, and results.
+- Add directed tests for reset behavior, FIFO full/empty transitions, and simultaneous read/write operations.
+- Add meaningful functional coverage for pointer and FIFO boundary scenarios.
+- Add SystemVerilog Assertions for relevant FIFO protocol and pointer properties.
+- Review and improve constrained-random stimulus and scoreboard checks.
+- Document any bugs found, fixes made, and regression results.
+
+Only features that have been implemented and simulated will be marked as completed.
+
+The original project is acknowledged as the reference source. This repository is intended for educational use and further independent learning and development.
